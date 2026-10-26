@@ -1,0 +1,8 @@
+item,value,detail
+subgroup_n,28.0,"wealth and urban/rural, four higher-prevalence countries"
+subgroup_within_0.05,17.0,absolute AUC difference at most 0.05
+countries_elasticnet_auc_higher,4.0,elastic net AUC above LightGBM
+countries_slope_below_1,14.0,"both models, all countries"
+max_water_improved_miss_pct,2.3767214571301643,Senegal 2015
+surveys_mean_primary_miss_gt_20,0.0,primary_mean_miss_pct > 20
+gambia_lat_band_missing_pct,47.52404523874623,share coded as the missing latitude-band category

@@ -1,0 +1,8 @@
+country,advantage_thr_min,advantage_thr_max,n_thresholds_advantage,max_net_benefit_gain
+Burkina Faso,0.05,0.4,36,0.24697963733202527
+Gambia,,,0,0.0
+Mali,0.05,0.4,36,0.1498866423470242
+Mauritania,,,0,-0.0111194513919864
+Niger,0.05,0.28,24,0.0942070300523837
+Nigeria,0.05,0.4,36,0.1826549804537667
+Senegal,,,0,-0.0146748599130396

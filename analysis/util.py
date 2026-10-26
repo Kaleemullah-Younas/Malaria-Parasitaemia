@@ -39,6 +39,17 @@ def weighted_mean(y: np.ndarray, w: np.ndarray) -> float:
     return float(np.average(y, weights=w))
 
 
+COORD_COLS = ("gps_lat", "gps_lon")
+
+
+def drop_coordinates(df: pd.DataFrame) -> pd.DataFrame:
+    """Keep latitude only as the coarse band already stored on the frame."""
+    drop = [c for c in COORD_COLS if c in df.columns]
+    if not drop:
+        return df
+    return df.drop(columns=drop)
+
+
 def nest_ids(df: pd.DataFrame) -> pd.DataFrame:
     out = df.copy()
     year = out.get("survey_year", pd.Series("", index=out.index)).astype(str)

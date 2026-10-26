@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 from analysis.config import DATA_DIR, TABLES, ensure_dirs
+from analysis.util import drop_coordinates
 from analysis.inventory import run_inventory
 from analysis.io_dhs import (
     antimalarial_any,
@@ -180,7 +181,7 @@ def run_merge() -> pd.DataFrame:
     fail.to_csv(TABLES / "merge_failures.csv", index=False)
     if not frames:
         raise RuntimeError("No surveys merged")
-    pooled = pd.concat(frames, ignore_index=True, sort=False)
+    pooled = drop_coordinates(pd.concat(frames, ignore_index=True, sort=False))
     out = DATA_DIR / "merged_raw.parquet"
     pooled.to_parquet(out, index=False)
     print(f"Pooled N={len(pooled):,} -> {out}")

@@ -6,7 +6,7 @@ from analysis.config import ensure_dirs
 from analysis.features import run_features
 from analysis.figures_tables import run_figures
 from analysis.models_loco import run_loco, run_senegal_temporal
-from analysis.sensitivity import run_sensitivity
+from analysis.sensitivity import run_revision_sensitivities, run_sensitivity
 from analysis.shap_explain import run_shap
 from analysis.study_population import run_study_population
 
@@ -26,8 +26,10 @@ def main() -> None:
     run_figures(regenerate_primary=False)
     print("=== Phase 4: sensitivity analyses ===")
     run_sensitivity()
-    print("=== Phase 4: figures after sensitivity (primary 1–5 still locked) ===")
-    run_figures(regenerate_primary=False)
+    print("=== Phase 4: equal-country weight and recalibration ===")
+    run_revision_sensitivities()
+    print("=== Phase 4: figures from saved predictions ===")
+    run_figures(regenerate_primary=True)
     print("Done. See reports/ and outputs/.")
 
 

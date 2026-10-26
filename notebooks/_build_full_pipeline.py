@@ -74,8 +74,10 @@ def main() -> None:
             "`features`, `models_loco`, `shap_explain`, `sensitivity`, `figures_tables`). "
             "`from analysis.*` imports are stripped so names come from earlier cells. "
             "The `analysis/` package is **not deleted**; reviewers already received it via OSF.\n\n"
-            "This notebook **does not** overwrite `metrics_loco_primary.csv` or regenerate Figures 1–5. "
-            "Primary tables must already exist from a previous `uv run python -m analysis.run_all`.",
+            "This notebook **does not** overwrite `metrics_loco_primary.csv`. "
+            "Primary metrics must already exist. The last cell redraws Figures 1–5 from saved predictions, "
+            "writes equal-country-weight and recalibration tables, and refits the other sensitivity models and SHAP. "
+            "It does not replace the hand-drawn Figure S1.",
         ),
         cell(
             "code",
@@ -102,9 +104,11 @@ def main() -> None:
     cells.append(
         cell(
             "markdown",
-            "## Run revision outputs (primary Table 2 locked)\n\n"
-            "Loads saved primary metrics, then equal-country-weight LOCO, "
-            "recalibration, expanded Table 1, Table S3, Figure S1.",
+            "## Run every reported output (primary Table 2 locked)\n\n"
+            "Loads saved primary metrics. Then writes equal-country-weight LOCO, "
+            "recalibration, Senegal temporal validation, microscopy, haemoglobin, "
+            "fever don't-know, the 20% missingness check, SHAP, expanded Table 1, "
+            "Table S3, and Figures 1–5. Figure S1 is left as the hand-drawn file.",
         )
     )
     cells.append(
@@ -119,11 +123,18 @@ def main() -> None:
             "eq = equal_country_weight_loco(analytic)\n"
             "print(eq[eq.model == \"lightgbm\"][[\"country\", \"auc\", \"oe\"]].to_string(index=False))\n"
             "print(recalibration_sensitivity().to_string(index=False))\n"
-            "if analytic is not None:\n"
-            "    table1_expanded(analytic)\n"
+            "if analytic is None:\n"
+            "    raise FileNotFoundError(DATA_DIR / \"analytic.parquet\")\n"
+            "print(run_senegal_temporal(analytic).to_string(index=False))\n"
+            "print(microscopy_sensitivity(analytic).to_string(index=False))\n"
+            "print(hb_sensitivity(analytic).to_string(index=False))\n"
+            "print(fever_dontknow_sensitivity(analytic).to_string(index=False))\n"
+            "drop_incomplete_surveys(analytic)\n"
+            "run_shap(analytic)\n"
+            "table1_expanded(analytic)\n"
             "table_s3_subgroups()\n"
             "figure_s1_workflow()\n"
-            "run_figures(regenerate_primary=False)\n"
+            "run_figures(regenerate_primary=True)\n"
             "print(\"done\")\n",
         )
     )

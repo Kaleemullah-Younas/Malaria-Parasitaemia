@@ -16,6 +16,7 @@ from sklearn.metrics import roc_auc_score
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
+from analysis.util import drop_coordinates
 from analysis.config import (
     CALIBRATION_BINS,
     DATA_DIR,
@@ -474,7 +475,7 @@ def run_loco(
                 rec = _metrics_block(g, pcol, model, held, extra={"subgroup": f"urban_{int(urb) if pd.notna(urb) else 'na'}", "tag": tag}, n_boot=200)
                 subgroup_rows.append(rec)
 
-    preds = pd.concat(pred_frames, ignore_index=True) if pred_frames else pd.DataFrame()
+    preds = drop_coordinates(pd.concat(pred_frames, ignore_index=True)) if pred_frames else pd.DataFrame()
     metrics = pd.DataFrame(metric_rows)
     calib = pd.concat(calib_rows, ignore_index=True) if calib_rows else pd.DataFrame()
     dca = pd.concat(dca_rows, ignore_index=True) if dca_rows else pd.DataFrame()
@@ -514,7 +515,7 @@ def run_senegal_temporal(analytic: pd.DataFrame | None = None) -> pd.DataFrame:
         rows.append(_metrics_block(te, pcol, model, "Senegal-temporal"))
     out = pd.DataFrame(rows)
     out.to_csv(TABLES / "senegal_temporal.csv", index=False)
-    te.to_parquet(DATA_DIR / "predictions_senegal_temporal.parquet", index=False)
+    drop_coordinates(te).to_parquet(DATA_DIR / "predictions_senegal_temporal.parquet", index=False)
     return out
 
 

@@ -219,8 +219,6 @@ def run_study_population(merged: pd.DataFrame | None = None) -> pd.DataFrame:
         "hv215",
         "hv253",
         "hv009",
-        "gps_lat",
-        "gps_lon",
         "lat_band",
         "sahel_nigeria",
         "antimalarial_any",

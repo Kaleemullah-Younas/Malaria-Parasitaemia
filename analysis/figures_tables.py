@@ -219,8 +219,12 @@ def table_s3_subgroups() -> pd.DataFrame:
 
 
 def figure_s1_workflow() -> None:
-    """Study workflow (new supplementary figure; not a redo of Figure 1)."""
+    """Study workflow. The deposited Figure S1 is hand-drawn; do not replace it."""
     ensure_dirs()
+    path = FIGURES / "figure_s1_workflow.png"
+    if path.exists():
+        print(f"Keeping existing Figure S1: {path}")
+        return
     _print_style()
     fig, ax = plt.subplots(figsize=(7.2, 9.4))
     ax.set_xlim(0, 10)
@@ -259,7 +263,6 @@ def figure_s1_workflow() -> None:
         )
     ax.set_title("Figure S1. Model-development and evaluation workflow", fontsize=11, pad=8)
     fig.tight_layout()
-    path = FIGURES / "figure_s1_workflow.png"
     fig.savefig(path, dpi=DPI, bbox_inches="tight", facecolor="white")
     plt.close(fig)
     print(f"Wrote {path}")
@@ -608,6 +611,114 @@ def write_results_markdown(tab1, metrics) -> None:
     REPORTS.joinpath("results_extracts.md").write_text("\n".join(lines), encoding="utf-8")
 
 
+def write_reported_contrasts() -> pd.DataFrame:
+    """Write the headline counts the manuscript states, from the saved tables.
+
+    Does not refit models. The 10-25% phrase is not written here; decision-curve
+    advantage is the set of pre-specified thresholds where fever-plus-model
+    net benefit exceeds the fever rule.
+    """
+    ensure_dirs()
+    rows: list[dict] = []
+    sub = pd.read_csv(TABLES / "table_s3_subgroup_metrics.csv")
+    prim = pd.read_csv(TABLES / "metrics_loco_primary.csv")
+    national = prim.loc[prim["model"] == "lightgbm"].set_index("country")["auc"]
+    focus = ["Burkina Faso", "Mali", "Niger", "Nigeria"]
+    s = sub[(sub["model"] == "lightgbm") & sub["country"].isin(focus)].copy()
+    s["national_auc"] = s["country"].map(national)
+    s["abs_diff"] = (s["auc"] - s["national_auc"]).abs()
+    within = s["abs_diff"] <= 0.05
+    rows.append({"item": "subgroup_n", "value": int(len(s)), "detail": "wealth and urban/rural, four higher-prevalence countries"})
+    rows.append({"item": "subgroup_within_0.05", "value": int(within.sum()), "detail": "absolute AUC difference at most 0.05"})
+    enet = prim.pivot(index="country", columns="model", values="auc")
+    n_enet_higher = int((enet["elasticnet"] > enet["lightgbm"]).sum())
+    rows.append({"item": "countries_elasticnet_auc_higher", "value": n_enet_higher, "detail": "elastic net AUC above LightGBM"})
+    rows.append({"item": "countries_slope_below_1", "value": int((prim["slope"] < 1).sum()), "detail": "both models, all countries"})
+    s.loc[~within, ["country", "subgroup", "auc", "national_auc", "abs_diff"]].to_csv(
+        TABLES / "reported_subgroup_exceptions.csv", index=False
+    )
+
+    dca = pd.read_csv(TABLES / "dca_primary.csv")
+    dca = dca.loc[dca["model"] == "lightgbm"]
+    drows = []
+    for country, g in dca.groupby("country"):
+        g = g.sort_values("threshold")
+        gain = g["nb_fever_plus_model"] - g["nb_fever"]
+        beat = g.loc[gain > 1e-6]
+        drows.append(
+            {
+                "country": country,
+                "advantage_thr_min": float(beat["threshold"].min()) if len(beat) else pd.NA,
+                "advantage_thr_max": float(beat["threshold"].max()) if len(beat) else pd.NA,
+                "n_thresholds_advantage": int(len(beat)),
+                "max_net_benefit_gain": float(gain.max()),
+            }
+        )
+    pd.DataFrame(drows).to_csv(TABLES / "reported_dca_advantage.csv", index=False)
+
+    af = pd.read_csv(TABLES / "table2_afebrile.csv")
+    af.loc[af["rdt_positive"] < 30, ["country", "survey_year", "n_afebrile", "rdt_positive"]].to_csv(
+        TABLES / "reported_small_waves.csv", index=False
+    )
+
+    miss = pd.read_csv(TABLES / "missingness_by_survey.csv")
+    i = miss["water_improved_miss_pct"].idxmax()
+    rows.append(
+        {
+            "item": "max_water_improved_miss_pct",
+            "value": float(miss.loc[i, "water_improved_miss_pct"]),
+            "detail": f"{miss.loc[i, 'country']} {miss.loc[i, 'survey_year']}",
+        }
+    )
+    rows.append(
+        {
+            "item": "surveys_mean_primary_miss_gt_20",
+            "value": int((miss["drop_gt20pct_predictors"] == 1).sum()),
+            "detail": "primary_mean_miss_pct > 20",
+        }
+    )
+    expanded = TABLES / "table1_expanded.csv"
+    if expanded.exists():
+        exp = pd.read_csv(expanded)
+        gambia = exp.loc[exp["country"] == "Gambia", "lat_band_miss_pct"]
+        if len(gambia):
+            rows.append(
+                {
+                    "item": "gambia_lat_band_missing_pct",
+                    "value": float(gambia.iloc[0]),
+                    "detail": "share coded as the missing latitude-band category",
+                }
+            )
+
+    flow = pd.read_csv(TABLES / "table2_flow.csv")
+    step0 = flow.loc[flow["step"] == "0_kr_rows", ["country", "survey_year"]].drop_duplicates()
+    step1 = flow.loc[flow["step"] == "1_age_6_59", ["country", "survey_year"]].drop_duplicates()
+    zero_age = step0.merge(step1, on=["country", "survey_year"], how="left", indicator=True)
+    zero_age = zero_age.loc[zero_age["_merge"] == "left_only", ["country", "survey_year"]].copy()
+    zero_age["reason"] = "no children aged 6-59 months"
+    fail = pd.read_csv(TABLES / "merge_failures.csv")
+    no_rdt = fail.loc[~fail["rdt_present"].astype(bool), ["country", "survey_year"]].copy()
+    no_rdt["reason"] = "RDT result absent"
+    no_kr = fail.loc[fail["skip_reason"].notna(), ["country", "survey_year", "skip_reason"]].copy()
+    no_kr = no_kr.rename(columns={"skip_reason": "reason"})
+    excluded = pd.concat([zero_age, no_rdt, no_kr], ignore_index=True).drop_duplicates()
+    dedup_path = TABLES / "survey_years_dedup.csv"
+    if dedup_path.exists():
+        dedup = pd.read_csv(dedup_path)
+        if "keep" in dedup.columns:
+            dups = dedup.loc[~dedup["keep"].astype(bool), ["country", "survey_year"]].copy()
+            if "recode" in dedup.columns:
+                dups = dedup.loc[~dedup["keep"].astype(bool), ["country", "survey_year", "recode"]].copy()
+            dups["reason"] = "duplicate survey folder"
+            excluded = pd.concat([excluded, dups], ignore_index=True)
+    excluded.to_csv(TABLES / "reported_excluded_surveys.csv", index=False)
+
+    out = pd.DataFrame(rows)
+    out.to_csv(TABLES / "reported_contrasts.csv", index=False)
+    print(out.to_string(index=False))
+    return out
+
+
 def run_figures(regenerate_primary: bool = False) -> None:
     """Write Table 1, Table S3, Figure S1, captions. Primary Figures 1–5 stay locked unless asked."""
     ensure_dirs()
@@ -632,6 +743,8 @@ def run_figures(regenerate_primary: bool = False) -> None:
             figure4_subgroup_dca(analytic, preds)
     metrics = pd.read_csv(metrics_path) if metrics_path.exists() else pd.DataFrame()
     write_results_markdown(tab1, metrics)
+    if (TABLES / "table_s3_subgroup_metrics.csv").exists() and (TABLES / "dca_primary.csv").exists():
+        write_reported_contrasts()
     print("Wrote tables/figures (primary Figures 1-5 locked)" if not regenerate_primary else "Wrote tables/figures")
 
 

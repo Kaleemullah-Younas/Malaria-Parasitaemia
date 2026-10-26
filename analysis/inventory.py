@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from analysis.config import COUNTRY_DIR_TO_NAME, DHS_ROOT, EXCLUDE_NO_KR, TABLES, ensure_dirs
+from analysis.config import COUNTRY_DIR_TO_NAME, DHS_ROOT, EXCLUDE_NO_KR, ROOT, TABLES, ensure_dirs
 from analysis.io_dhs import (
     dta_labels_na,
     list_dta_columns,
@@ -220,12 +220,29 @@ def flag_duplicate_years(years: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+def _repo_relative(value) -> str:
+    if value is None or (isinstance(value, float) and pd.isna(value)):
+        return ""
+    text = str(value).strip()
+    if not text:
+        return ""
+    path = Path(text)
+    try:
+        return path.resolve().relative_to(ROOT.resolve()).as_posix()
+    except ValueError:
+        return path.name
+
+
 def run_inventory() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     ensure_dirs()
     manifest = discover_surveys()
     vardict = build_variable_dictionary(manifest)
     years = sample_interview_years(manifest)
     years = flag_duplicate_years(years)
+    for frame in (manifest, years):
+        for col in ("kr_path", "hr_path", "gps_path"):
+            if col in frame.columns:
+                frame[col] = frame[col].map(_repo_relative)
     manifest.to_csv(TABLES / "survey_manifest.csv", index=False)
     vardict.to_csv(TABLES / "variable_dictionary.csv", index=False)
     years.to_csv(TABLES / "survey_years_dedup.csv", index=False)

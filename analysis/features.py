@@ -17,7 +17,7 @@ from analysis.config import (
     TABLES,
     ensure_dirs,
 )
-from analysis.util import nest_ids
+from analysis.util import drop_coordinates, nest_ids
 
 
 def _housing_grp(series: pd.Series) -> pd.Series:
@@ -96,7 +96,7 @@ def run_features(pop: pd.DataFrame | None = None) -> pd.DataFrame:
     ensure_dirs()
     if pop is None:
         pop = pd.read_parquet(DATA_DIR / "study_population.parquet")
-    feat = recode_features(pop)
+    feat = drop_coordinates(recode_features(pop))
     miss = missingness_table(feat.loc[feat["train_sample"]])
     miss.to_csv(TABLES / "missingness_by_survey.csv", index=False)
     feat.to_parquet(DATA_DIR / "analytic.parquet", index=False)
