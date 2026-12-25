@@ -2,6 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue.svg)
+[![DOI](https://zenodo.org/badge/github/1342760359.svg)](https://doi.org/10.5281/zenodo.25634087)
 
 Analysis code for the article accepted by the *Journal of Precision Medicine and Artificial Intelligence*:
 
@@ -100,7 +101,7 @@ This is a secondary analysis of de-identified DHS Program files. The surveys wer
 
 ## Citation
 
-Please cite the article and this repository. Citation metadata is in [CITATION.cff](CITATION.cff) (GitHub shows it under "Cite this repository").
+Please cite the article and this repository. Citation metadata is in [CITATION.cff](CITATION.cff) (GitHub shows it under "Cite this repository"). The version of the code used in the article (v1.0.0) is archived at [doi.org/10.5281/zenodo.25634088](https://doi.org/10.5281/zenodo.25634088).
 
 ## License
 
