@@ -1,4 +1,4 @@
-"""Survey manifest and per-country-year variable dictionary (plan: 01_inventory.py)."""
+"""Survey manifest and per-country-year variable dictionary."""
 
 from __future__ import annotations
 
@@ -227,10 +227,11 @@ def _repo_relative(value) -> str:
     if not text:
         return ""
     path = Path(text)
+    # Not resolved: DHS_clean may be a symlink or junction to a folder elsewhere.
     try:
-        return path.resolve().relative_to(ROOT.resolve()).as_posix()
+        return path.relative_to(ROOT).as_posix()
     except ValueError:
-        return path.name
+        return path.as_posix()
 
 
 def run_inventory() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:

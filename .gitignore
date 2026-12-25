@@ -19,3 +19,6 @@ docs/
 anonymized/
 .ipynb_checkpoints/
 docs/_ms_extract.txt
+
+# intermediate figures; the published set in outputs/figures/final is tracked
+outputs/figures/*.png

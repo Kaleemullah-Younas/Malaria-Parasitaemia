@@ -368,11 +368,11 @@ def run_loco(
 ) -> dict:
     ensure_dirs()
     dest = TABLES / f"metrics_loco_{tag}.csv"
-    if tag == "primary" and dest.exists() and not overwrite:
+    preds_path = DATA_DIR / "predictions_primary.parquet"
+    if tag == "primary" and dest.exists() and preds_path.exists() and not overwrite:
         print(f"Primary LOCO metrics already exist at {dest}; skipping to protect Table 2. Pass overwrite=True to refit.")
-        preds_path = DATA_DIR / "predictions_primary.parquet"
         return {
-            "preds": pd.read_parquet(preds_path) if preds_path.exists() else pd.DataFrame(),
+            "preds": pd.read_parquet(preds_path),
             "metrics": pd.read_csv(dest),
             "calib": pd.read_csv(TABLES / "calibration_bins_primary.csv") if (TABLES / "calibration_bins_primary.csv").exists() else pd.DataFrame(),
             "dca": pd.read_csv(TABLES / "dca_primary.csv") if (TABLES / "dca_primary.csv").exists() else pd.DataFrame(),
@@ -482,9 +482,9 @@ def run_loco(
     sub = pd.DataFrame(subgroup_rows)
     preds.to_parquet(DATA_DIR / f"predictions_{tag}.parquet", index=False)
     metrics.to_csv(TABLES / f"metrics_loco_{tag}.csv", index=False)
-    calib.to_csv(TABLES / f"calibration_bins_{tag}.csv", index=False)
-    dca.to_csv(TABLES / f"dca_{tag}.csv", index=False)
-    sub.to_csv(TABLES / f"subgroup_metrics_{tag}.csv", index=False)
+    for name, frame in (("calibration_bins", calib), ("dca", dca), ("subgroup_metrics", sub)):
+        if not frame.empty:
+            frame.to_csv(TABLES / f"{name}_{tag}.csv", index=False)
     if last_gbm is not None:
         import joblib
 

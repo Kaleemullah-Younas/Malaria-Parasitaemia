@@ -14,10 +14,8 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 
-from matplotlib.patches import FancyBboxPatch
-
 from analysis.config import DATA_DIR, DPI, FIGURES, PRIMARY_FEATURES, TABLES, ensure_dirs
-from analysis.util import df_to_md, weighted_mean
+from analysis.util import weighted_mean
 
 # Ascending weighted RDT prevalence (Table 1).
 PREVALENCE_ORDER = [
@@ -218,118 +216,6 @@ def table_s3_subgroups() -> pd.DataFrame:
     return keep
 
 
-def figure_s1_workflow() -> None:
-    """Study workflow. The deposited Figure S1 is hand-drawn; do not replace it."""
-    ensure_dirs()
-    path = FIGURES / "figure_s1_workflow.png"
-    if path.exists():
-        print(f"Keeping existing Figure S1: {path}")
-        return
-    _print_style()
-    fig, ax = plt.subplots(figsize=(7.2, 9.4))
-    ax.set_xlim(0, 10)
-    ax.set_ylim(0, 14)
-    ax.axis("off")
-    boxes = [
-        (7.2, "23 DHS/MIS waves\n7 Sahelian countries"),
-        (6.0, "Merge KR child recode with HR\nhousehold RDT (hml35 / sh212)"),
-        (4.8, "Eligibility: age 6–59 months;\nvalid RDT; h22 = 0; no recent\nantimalarial (138 excluded, 0.15%)"),
-        (3.6, "Predictors obtainable without a\nblood test (PRIMARY_FEATURES)"),
-        (2.4, "Inner leave-one-training-country-out\ntuning (LightGBM grid; elastic net fixed)"),
-        (1.2, "Outer leave-one-country-out\nevaluation (held-out country unused)"),
-        (0.15, "Calibration plots, decision curves,\nSHAP on pooled training LightGBM"),
-    ]
-    x0, width, height = 1.6, 6.8, 1.05
-    for y, text in boxes:
-        fancy = FancyBboxPatch(
-            (x0, y),
-            width,
-            height,
-            boxstyle="round,pad=0.04,rounding_size=0.12",
-            linewidth=1.2,
-            edgecolor="#111111",
-            facecolor="#F7F7F7",
-        )
-        ax.add_patch(fancy)
-        ax.text(x0 + width / 2, y + height / 2, text, ha="center", va="center", fontsize=9)
-    for i in range(len(boxes) - 1):
-        y_top = boxes[i][0]
-        y_bot = boxes[i + 1][0] + height
-        ax.annotate(
-            "",
-            xy=(5, y_bot + 0.02),
-            xytext=(5, y_top - 0.02),
-            arrowprops=dict(arrowstyle="-|>", color="#111111", lw=1.4),
-        )
-    ax.set_title("Figure S1. Model-development and evaluation workflow", fontsize=11, pad=8)
-    fig.tight_layout()
-    fig.savefig(path, dpi=DPI, bbox_inches="tight", facecolor="white")
-    plt.close(fig)
-    print(f"Wrote {path}")
-
-
-def write_figure_captions() -> None:
-    from analysis.config import REPORTS
-
-    text = """# Figure captions (revision)
-
-**Figure 1.** Calibration of the primary LightGBM model in leave-one-country-out validation among afebrile children aged 6–59 months with a valid RDT. Each panel is one held-out country, ordered by ascending survey-weighted RDT prevalence. The x-axis is the mean predicted probability in each predicted-risk decile; the y-axis is the survey-weighted observed RDT-positive fraction in that decile. The dashed black line is perfect calibration. Brown points and lines are decile means. O/E > 1 (points above the diagonal) is under-prediction; O/E < 1 is over-prediction. Sample sizes (n, RDT+) are shown in each panel title. Panels A–D: Mauritania (n = 7,063; RDT+ = 54), The Gambia (n = 5,001; RDT+ = 46), Senegal (n = 30,074; RDT+ = 573), Niger (n = 2,737; RDT+ = 410). Panels E–G: Mali (n = 17,033; RDT+ = 3,922), Nigeria (n = 15,979; RDT+ = 5,195), Burkina Faso (n = 15,309; RDT+ = 6,613). Files: `figure1_calibration_a.png`, `figure1_calibration_b.png`. Do not upload the unsplit `figure1_calibration.png`.
-
-**Figure 2.** Decision-curve analysis for the primary LightGBM model on all children aged 6–59 months with a valid RDT and known fever status (not the afebrile subset alone). Each panel is one held-out country, same order as Figure 1. The x-axis is the decision threshold (probability of RDT positivity at which one would choose to test). The y-axis is net benefit. Strategies: dotted grey, test none; dashed black, test all; solid dark green, fever rule (test every child with a two-week fever history); solid brown, fever-plus-model (fever rule, plus testing an afebrile child if predicted probability exceeds the threshold). The light grey band is the pre-specified 5–40% threshold range. Sample sizes in each title are the full 6–59 month RDT sample used for the curves. Panels A–D: Mauritania (n = 8,632; RDT+ = 71), The Gambia (n = 5,949; RDT+ = 57), Senegal (n = 37,148; RDT+ = 876), Niger (n = 4,141; RDT+ = 942). Panels E–G: Mali (n = 22,274; RDT+ = 5,783), Nigeria (n = 24,533; RDT+ = 9,464), Burkina Faso (n = 21,478; RDT+ = 10,268). Files: `figure2_dca_a.png`, `figure2_dca_b.png`. Do not upload the unsplit `figure2_dca.png`.
-
-**Figure 3.** Calibration by DHS wealth quintile using pooled leave-one-country-out LightGBM predictions among afebrile children. The x-axis is mean predicted probability; the y-axis is the survey-weighted observed RDT-positive fraction. The dashed black line is perfect calibration. Quintile 1 is poorest; quintile 5 is richest. Pooled sample: Q1 n = 22,941 (RDT+ = 4,581); Q2 n = 20,890 (4,381); Q3 n = 19,780 (3,968); Q4 n = 16,404 (2,900); Q5 n = 13,181 (983). File: `figure3_wealth_calibration.png`.
-
-**Figure 4.** Decision curves by wealth quintile (A) and urban/rural residence (B) for the primary LightGBM model within the afebrile sample. Because all children in this sample are afebrile, the fever rule is equivalent to test-none; curves show fever-plus-model net benefit. The x-axis is the decision threshold; the y-axis is net benefit. The light grey band is the pre-specified 5–40% range. File: `figure4_subgroup_dca.png`.
-
-**Figure 5.** SHAP attribution for a **pooled training** LightGBM model fitted on all training-sample children with the fixed hyperparameter setting `LGBM_GRID[1]` (`num_leaves=31`, `learning_rate=0.05`, `n_estimators=300`, `max_depth=5`). This is **not** one of the leave-one-country-out models reported in Table 2. TreeExplainer was applied to a random sample of 4,000 pooled training observations (seed 42). Rankings describe how this fitted model used the supplied features; they are not causal effects and they are not attributions from the validated LOCO models. (A) Mean absolute SHAP, highest at the top. (B) Beeswarm: each point is one child; colour is feature value (red = high, blue = low); horizontal position is the contribution to the log-odds of RDT positivity. Files: `figure5_shap_bar.png` (A), `figure5_shap_beeswarm.png` (B).
-
-**Figure S1.** Workflow from survey selection through KR+HR merge, eligibility (including 138 antimalarial exclusions), predictors, inner leave-one-training-country-out tuning, outer leave-one-country-out evaluation, and calibration / decision-curve / SHAP outputs. File: `figure_s1_workflow.png`.
-"""
-    REPORTS.joinpath("figure_captions.md").write_text(text, encoding="utf-8")
-    pack = FIGURES / "submission"
-    pack.mkdir(parents=True, exist_ok=True)
-    upload = [
-        "figure1_calibration_a.png",
-        "figure1_calibration_b.png",
-        "figure2_dca_a.png",
-        "figure2_dca_b.png",
-        "figure3_wealth_calibration.png",
-        "figure4_subgroup_dca.png",
-        "figure5_shap_bar.png",
-        "figure5_shap_beeswarm.png",
-        "figure_s1_workflow.png",
-    ]
-    for name in upload:
-        src = FIGURES / name
-        if src.exists():
-            shutil.copyfile(src, pack / name)
-    FIGURES.joinpath("FIGURES_USED.md").write_text(
-        "\n".join(
-            [
-                "# Figures to upload (no unsplit duplicates)",
-                "",
-                "Upload only these files:",
-                "",
-                "- `figure1_calibration_a.png`",
-                "- `figure1_calibration_b.png`",
-                "- `figure2_dca_a.png`",
-                "- `figure2_dca_b.png`",
-                "- `figure3_wealth_calibration.png`",
-                "- `figure4_subgroup_dca.png`",
-                "- `figure5_shap_bar.png`",
-                "- `figure5_shap_beeswarm.png`",
-                "- `figure_s1_workflow.png`",
-                "",
-                "Do **not** upload `figure1_calibration.png`, `figure2_dca.png`, or `figure2_dca_legend.png`.",
-                "",
-                "Captions: `reports/figure_captions.md`.",
-                "",
-            ]
-        ),
-        encoding="utf-8",
-    )
-
-
 def _afebrile_n(tab1: pd.DataFrame | None) -> dict[str, tuple[int, int]]:
     if tab1 is None or tab1.empty:
         tab1 = pd.read_csv(TABLES / "table1_characteristics.csv")
@@ -446,6 +332,7 @@ def figure2_dca(
     dca: pd.DataFrame,
     model: str = "lightgbm",
     analytic: pd.DataFrame | None = None,
+    stem: str = "figure2_dca",
 ) -> None:
     sub = dca[dca["model"] == model]
     countries = _ordered_countries(sub["country"].unique())
@@ -481,7 +368,7 @@ def figure2_dca(
         ]
         ax.legend(handles=handles, loc="center", frameon=False, fontsize=9, title="Strategy")
 
-    _save_country_halves(countries, plot, "figure2_dca", n_lookup, empty_fn=empty)
+    _save_country_halves(countries, plot, stem, n_lookup, empty_fn=empty)
 
     _print_style()
     fig, ax = plt.subplots(figsize=(4.2, 2.2))
@@ -491,7 +378,7 @@ def figure2_dca(
     ax.plot([], [], "-", color=DCA_MODEL, lw=2.5, label="Fever + model")
     ax.legend(loc="center", frameon=False, fontsize=9)
     ax.axis("off")
-    fig.savefig(FIGURES / "figure2_dca_legend.png", dpi=DPI, bbox_inches="tight", facecolor="white")
+    fig.savefig(FIGURES / f"{stem}_legend.png", dpi=DPI, bbox_inches="tight", facecolor="white")
     plt.close(fig)
 
 
@@ -542,7 +429,7 @@ def figure3_wealth_calibration(preds: pd.DataFrame) -> None:
     ).to_csv(TABLES / "figure3_wealth_n.csv", index=False)
 
 
-def figure4_subgroup_dca(analytic: pd.DataFrame, preds: pd.DataFrame) -> None:
+def figure4_subgroup_dca(analytic: pd.DataFrame, preds: pd.DataFrame, name: str = "figure4_subgroup_dca.png") -> None:
     if preds.empty:
         return
     from analysis.models_loco import dca_curves
@@ -585,30 +472,8 @@ def figure4_subgroup_dca(analytic: pd.DataFrame, preds: pd.DataFrame) -> None:
     _letter(axes[0], 0)
     _letter(axes[1], 1)
     fig.tight_layout(w_pad=1.2)
-    fig.savefig(FIGURES / "figure4_subgroup_dca.png", dpi=DPI, bbox_inches="tight", facecolor="white")
+    fig.savefig(FIGURES / name, dpi=DPI, bbox_inches="tight", facecolor="white")
     plt.close(fig)
-
-
-def write_results_markdown(tab1, metrics) -> None:
-    from analysis.config import REPORTS
-
-    lines = [
-        "# Results extracts",
-        "",
-        "## Table 1 (survey-weighted, afebrile training sample)",
-        "",
-        df_to_md(tab1),
-        "",
-        "## LOCO discrimination and calibration (primary LightGBM/elastic net)",
-        "",
-        df_to_md(metrics),
-        "",
-        "Calibration: `outputs/figures/figure1_calibration_a.png` and `figure1_calibration_b.png`.",
-        "DCA: `outputs/figures/figure2_dca_a.png` and `figure2_dca_b.png`.",
-        "Standalone captions: `reports/figure_captions.md`.",
-        "SHAP is a statement about model behavior, not malaria biology.",
-    ]
-    REPORTS.joinpath("results_extracts.md").write_text("\n".join(lines), encoding="utf-8")
 
 
 def write_reported_contrasts() -> pd.DataFrame:
@@ -720,19 +585,16 @@ def write_reported_contrasts() -> pd.DataFrame:
 
 
 def run_figures(regenerate_primary: bool = False) -> None:
-    """Write Table 1, Table S3, Figure S1, captions. Primary Figures 1–5 stay locked unless asked."""
+    """Write tables and, if asked, redraw the as-predicted figures. Published figures: ``final_outputs``."""
     ensure_dirs()
     analytic = pd.read_parquet(DATA_DIR / "analytic.parquet")
     tab1 = table1_characteristics(analytic)
     table1_expanded(analytic)
     table_s3_subgroups()
-    figure_s1_workflow()
-    write_figure_captions()
     pred_path = DATA_DIR / "predictions_primary.parquet"
     preds = pd.read_parquet(pred_path) if pred_path.exists() else pd.DataFrame()
     calib_path = TABLES / "calibration_bins_primary.csv"
     dca_path = TABLES / "dca_primary.csv"
-    metrics_path = TABLES / "metrics_loco_primary.csv"
     if regenerate_primary:
         if calib_path.exists():
             figure1_calibration(pd.read_csv(calib_path), tab1=tab1)
@@ -741,11 +603,9 @@ def run_figures(regenerate_primary: bool = False) -> None:
         if len(preds):
             figure3_wealth_calibration(preds)
             figure4_subgroup_dca(analytic, preds)
-    metrics = pd.read_csv(metrics_path) if metrics_path.exists() else pd.DataFrame()
-    write_results_markdown(tab1, metrics)
     if (TABLES / "table_s3_subgroup_metrics.csv").exists() and (TABLES / "dca_primary.csv").exists():
         write_reported_contrasts()
-    print("Wrote tables/figures (primary Figures 1-5 locked)" if not regenerate_primary else "Wrote tables/figures")
+    print("Wrote tables and figures")
 
 
 if __name__ == "__main__":

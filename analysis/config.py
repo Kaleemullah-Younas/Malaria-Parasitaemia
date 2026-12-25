@@ -1,4 +1,4 @@
-"""Pipeline configuration (plan file: 00_config.py)."""
+"""Pipeline configuration."""
 
 from __future__ import annotations
 

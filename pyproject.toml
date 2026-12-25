@@ -1,7 +1,10 @@
 [project]
 name = "sahel-malaria"
-version = "0.1.0"
-description = "Calibrated LOCO models for malaria RDT case-finding among afebrile children in Sahelian DHS/MIS surveys"
+version = "1.0.0"
+description = "Leave-one-country-out validation and local recalibration of a model for malaria RDT case-finding among afebrile children in Sahelian DHS/MIS surveys"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Kaleemullah Younas" }]
 requires-python = ">=3.11"
 dependencies = [
     "dbfread>=2.0.7",

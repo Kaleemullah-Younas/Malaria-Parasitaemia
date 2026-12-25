@@ -1,10 +1,11 @@
-"""Full pipeline: Phase 1 dataset lock through figures and sensitivity."""
+"""Full pipeline: from DHS files to the published figures and tables."""
 
 from __future__ import annotations
 
 from analysis.config import ensure_dirs
 from analysis.features import run_features
 from analysis.figures_tables import run_figures
+from analysis.final_outputs import run_final_outputs
 from analysis.models_loco import run_loco, run_senegal_temporal
 from analysis.sensitivity import run_revision_sensitivities, run_sensitivity
 from analysis.shap_explain import run_shap
@@ -22,7 +23,7 @@ def main() -> None:
     run_senegal_temporal(analytic)
     print("=== Phase 3: SHAP ===")
     run_shap(analytic)
-    print("=== Phase 4: figures (primary 1–5 locked if already written) ===")
+    print("=== Phase 4: figures (intermediate tables) ===")
     run_figures(regenerate_primary=False)
     print("=== Phase 4: sensitivity analyses ===")
     run_sensitivity()
@@ -30,6 +31,8 @@ def main() -> None:
     run_revision_sensitivities()
     print("=== Phase 4: figures from saved predictions ===")
     run_figures(regenerate_primary=True)
+    print("=== Published figures and tables ===")
+    run_final_outputs()
     print("Done. See reports/ and outputs/.")
 
 

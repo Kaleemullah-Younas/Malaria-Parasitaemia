@@ -42,7 +42,6 @@ def hb_sensitivity(analytic: pd.DataFrame) -> pd.DataFrame:
 def drop_incomplete_surveys(analytic: pd.DataFrame) -> pd.DataFrame:
     miss = pd.read_csv(TABLES / "missingness_by_survey.csv")
     drop = miss.loc[miss["drop_gt20pct_predictors"] == 1, ["country", "survey_year"]]
-    drop.to_csv(TABLES / "sensitivity_dropped_surveys.csv", index=False)
     if drop.empty:
         print("No surveys with >20% mean primary-predictor missingness")
         pd.DataFrame({"note": ["none dropped"]}).to_csv(TABLES / "sensitivity_incomplete.csv", index=False)
@@ -174,19 +173,13 @@ def _platt_recal(y: np.ndarray, lp: np.ndarray, w: np.ndarray) -> tuple[float, f
     return float(lr.coef_[0, 0]), float(lr.intercept_[0])
 
 
-def recalibration_sensitivity(preds: pd.DataFrame | None = None) -> pd.DataFrame:
-    """Intercept-only and Platt recalibration on a 50/50 split inside each held-out country.
+def recalibration_split(preds: pd.DataFrame):
+    """Yield (country, rows, calibration-half mask): 50/50 by survey cluster, seed 42.
 
-    This is a sensitivity, not a transport test: the held-out country is split after
-    LOCO scores are already generated. AUC is nearly unchanged under a monotone map;
-    O/E is the quantity that should move.
+    Shared by the recalibration table and the recalibrated decision curves so both
+    use the same halves.
     """
-    ensure_dirs()
-    if preds is None:
-        path = DATA_DIR / "predictions_primary.parquet"
-        preds = pd.read_parquet(path)
     rng = np.random.default_rng(SEED)
-    rows = []
     for country, g in preds.groupby("country"):
         g = g.copy()
         if "p_lgb" not in g.columns or (g["rdt"] == 1).sum() < 20:
@@ -205,9 +198,25 @@ def recalibration_sensitivity(preds: pd.DataFrame | None = None) -> pd.DataFrame
                 random_state=SEED,
                 stratify=g["rdt"].to_numpy() if g["rdt"].nunique() == 2 else None,
             )
-            cal_mask = np.zeros(len(g), dtype=bool)
-            cal_mask[cal_idx] = True
-            cal_mask = pd.Series(cal_mask, index=g.index)
+            mask = np.zeros(len(g), dtype=bool)
+            mask[cal_idx] = True
+            cal_mask = pd.Series(mask, index=g.index)
+        yield country, g, cal_mask
+
+
+def recalibration_sensitivity(preds: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Intercept-only and Platt recalibration on a 50/50 split inside each held-out country.
+
+    This is a sensitivity, not a transport test: the held-out country is split after
+    LOCO scores are already generated. AUC is nearly unchanged under a monotone map;
+    O/E is the quantity that should move.
+    """
+    ensure_dirs()
+    if preds is None:
+        path = DATA_DIR / "predictions_primary.parquet"
+        preds = pd.read_parquet(path)
+    rows = []
+    for country, g, cal_mask in recalibration_split(preds):
         cal = g.loc[cal_mask]
         ev = g.loc[~cal_mask]
         if len(ev) < 30 or (ev["rdt"] == 1).sum() < 5:

@@ -22,6 +22,9 @@ MODULES = [
     "shap_explain.py",
     "sensitivity.py",
     "figures_tables.py",
+    "dca_recalibrated.py",
+    "figure_workflow.py",
+    "final_outputs.py",
 ]
 
 IMPORT_RE = re.compile(
@@ -71,13 +74,14 @@ def main() -> None:
             "First cell: seed 42, paths, `uv` kernel **sahel-malaria**.\n\n"
             "Runtime independence: each module below is pasted in order "
             "(`config`, `io_dhs`, `inventory`, `load_merge`, `study_population`, "
-            "`features`, `models_loco`, `shap_explain`, `sensitivity`, `figures_tables`). "
+            "`features`, `models_loco`, `shap_explain`, `sensitivity`, `figures_tables`, "
+            "`dca_recalibrated`, `figure_workflow`, `final_outputs`). "
             "`from analysis.*` imports are stripped so names come from earlier cells. "
-            "The `analysis/` package is **not deleted**; reviewers already received it via OSF.\n\n"
+            "The `analysis/` package holds the same code.\n\n"
             "This notebook **does not** overwrite `metrics_loco_primary.csv`. "
-            "Primary metrics must already exist. The last cell redraws Figures 1–5 from saved predictions, "
-            "writes equal-country-weight and recalibration tables, and refits the other sensitivity models and SHAP. "
-            "It does not replace the hand-drawn Figure S1.",
+            "Primary metrics must already exist. The last cell builds the published figures and Table 1 from saved predictions, "
+            "writes equal-country-weight and recalibration tables, refits the other sensitivity models and SHAP, "
+            "and builds the published figures in outputs/figures/final.",
         ),
         cell(
             "code",
@@ -108,7 +112,7 @@ def main() -> None:
             "Loads saved primary metrics. Then writes equal-country-weight LOCO, "
             "recalibration, Senegal temporal validation, microscopy, haemoglobin, "
             "fever don't-know, the 20% missingness check, SHAP, expanded Table 1, "
-            "Table S3, and Figures 1–5. Figure S1 is left as the hand-drawn file.",
+            "subgroup table, and the published figures and tables.",
         )
     )
     cells.append(
@@ -133,8 +137,8 @@ def main() -> None:
             "run_shap(analytic)\n"
             "table1_expanded(analytic)\n"
             "table_s3_subgroups()\n"
-            "figure_s1_workflow()\n"
             "run_figures(regenerate_primary=True)\n"
+            "run_final_outputs()\n"
             "print(\"done\")\n",
         )
     )

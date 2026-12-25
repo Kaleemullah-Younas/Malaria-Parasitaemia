@@ -1,4 +1,4 @@
-"""Predictor recodes, missingness, survey design IDs (plan: 04_features.py / 05)."""
+"""Predictor recodes, missingness, survey design IDs."""
 
 from __future__ import annotations
 

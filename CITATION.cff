@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the article and this repository."
+title: "Case finding for malaria RDT positivity among afebrile children in the Sahel: analysis code"
+abstract: >-
+  Analysis code for leave-one-country-out validation and local recalibration of a
+  prediction model for malaria rapid diagnostic test positivity among children
+  aged 6-59 months whom a fever-based testing rule would not test, using DHS and
+  MIS surveys from seven Sahelian countries.
+type: software
+authors:
+  - family-names: Younas
+    given-names: Kaleemullah
+    orcid: "https://orcid.org/0009-0003-7306-6692"
+    affiliation: "Independent researcher"
+version: "1.0.0"
+date-released: "2026-12-25"
+license: MIT
+repository-code: "https://github.com/Kaleemullah-Younas/Malaria-Parasitaemia"
+keywords:
+  - malaria
+  - rapid diagnostic test
+  - case finding
+  - prediction model
+  - leave-one-country-out validation
+  - decision curve analysis
+  - Demographic and Health Surveys

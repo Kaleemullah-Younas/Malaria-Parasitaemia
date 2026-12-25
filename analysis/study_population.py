@@ -20,8 +20,7 @@ def _age_months(df: pd.DataFrame) -> pd.Series:
     if "hw1" in df.columns:
         hw1 = pd.to_numeric(df["hw1"], errors="coerce")
         age = age.fillna(hw1)
-    if "hml16" in df.columns:
-        age = age.fillna(pd.to_numeric(df["hml16"], errors="coerce"))
+    # hml16 is not a fallback: it records age in years, not months.
     return age
 
 
